@@ -107,12 +107,14 @@ export const typicalMerit = (s: School) => Math.round(discounting(s) * (s.instAv
 
 /** ACT to SAT, from the testing companies' 2018 concordance. */
 const ACT_TO_SAT: Anchors = [[9, 590], [12, 710], [16, 890], [20, 1040], [24, 1180], [28, 1310], [32, 1430], [34, 1500], [36, 1590]];
+/** A score from either test, on the SAT scale. */
+export const actToSat = (score: number) => (score <= 36 ? scale(score, ACT_TO_SAT) : score);
 /** Merit aid relative to typical, by score: -1 is the school's 25th percentile, 1 its 75th. */
 const MERIT_BY_SCORE: Anchors = [[-2, 0.2], [-1, 0.6], [0, 1], [1, 1.4], [2, 1.7]];
 
 function meritChange(s: School, score: number | null): number {
   if (score === null || s.sat25 === null || s.sat75 === null) return 0;
-  const sat = score <= 36 ? scale(score, ACT_TO_SAT) : score;
+  const sat = actToSat(score);
   const place = (sat - (s.sat25 + s.sat75) / 2) / Math.max(40, (s.sat75 - s.sat25) / 2);
   return typicalMerit(s) * (scale(place, MERIT_BY_SCORE) - 1);
 }

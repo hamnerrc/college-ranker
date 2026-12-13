@@ -5,15 +5,17 @@
  */
 import { blankRatings, findZip, INDEX, loadMajor, SCHOOLS, STATES, traitsOf } from './data/schools.ts';
 import { $, input, make, put } from './dom.ts';
+import { chanceOf, kindOf, rateFor, type Kind } from './model/chances.ts';
 import { DEFAULT_HIDDEN, FACTORS, STRESS_POINTS, STRESS_WORDS } from './model/config.ts';
 import { affordabilityRating, estimateCost, fourYears, type CostEstimate, type CostMode } from './model/cost.ts';
 import { locationRating, milesBetween } from './model/location.ts';
+import { KINDS, outlook, pick, type Option } from './model/picks.ts';
 import { academicsRating, researchRating, strength, type Major } from './model/program.ts';
 import { rank, rankOf, weightShares, wildcardMultiplier } from './model/ranking.ts';
 import { socialRating } from './model/social.ts';
 import { FACTOR_KEYS, type FactorKey } from './model/types.ts';
 import { makeQuiz } from './quiz.ts';
-import { initialState, readState, reducer, type Action, type AppState, type Preferences } from './state.ts';
+import { initialState, readState, reducer, type Action, type AppState, type PickerSettings, type Preferences } from './state.ts';
 import './style.css';
 
 const commas = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -127,6 +129,7 @@ function refreshSoon() {
     showLabels();
     showList();
     showMine();
+    showPicksSoon();
     detail?.update();
   });
 }
@@ -146,15 +149,15 @@ function addRow(to: HTMLElement, rows: Row[]): Row {
   return row;
 }
 
-/** Fill the first `items.length` rows and hide the rest. Each item is a place in `order`. */
-function fill(to: HTMLElement, rows: Row[], items: number[], applied: Set<number> | null) {
+/** Fill the first `items.length` rows and hide the rest. Each item is a place in `order`. `first` replaces the rank. */
+function fill(to: HTMLElement, rows: Row[], items: number[], applied: Set<number> | null, first?: (school: number) => string) {
   const nothing = shares.every((s) => s === 0);
   items.forEach((pos, n) => {
     const i = order[pos], s = SCHOOLS[i], row = rows[n] ?? addRow(to, rows), is = !!applied?.has(s.id);
     row.school = i;
     put(row.name, s.name);
     put(row.place, `${is ? 'applied · ' : ''}${s.city}, ${s.state}`);
-    put(row.rank, count(pos + 1));
+    put(row.rank, first ? first(i) : count(pos + 1));
     put(row.price, usd(costOf(i).net));
     put(row.score, nothing ? '–' : scores[i].toFixed(2));
     row.button.classList.toggle('applied', is);
@@ -195,12 +198,13 @@ function showList() {
   const [text, link, to] = nothing ? ['Every slider is at 0. Raise one to rank schools.']
     : found.length === 0 ? ['No school matches.']
       : !quizTaken() ? ['New here?', 'Take the short quiz so this fits you', 'quiz']
-        : state.prefs.cost.homeState === null ? ['Public colleges show out-of-state costs.', 'Set your home state', 'costs'] : [''];
+        : state.prefs.cost.homeState === null ? ['Public colleges show out-of-state costs.', 'Set your home state', 'costs']
+          : state.prefs.picker.gpa === null ? ['Ready to apply?', 'Pick a mix of reaches, targets and safeties', 'picker'] : [''];
   put($('status'), text);
   put($('hintGo'), link ?? '');
   $('hintGo').dataset.to = to;
   $('hint').hidden = !text;
-  put($('count'), `${count(found.length)} ${found.length === 1 ? 'school' : 'schools'}. Costs and scores are estimates.`);
+  put($('count'), `${count(found.length)} ${found.length === 1 ? 'school' : 'schools'}. Scores compare them. They aren’t your odds of getting in.`);
   const n = state.hidden.length, academies = n === DEFAULT_HIDDEN.length && DEFAULT_HIDDEN.every((id) => state.hidden.includes(id));
   if ($('hidden').dataset.n !== `${n}${academies}`) {
     $('hidden').dataset.n = `${n}${academies}`;
@@ -238,8 +242,72 @@ function showMine() {
   put($('mineNote'), items.length ? '' : 'None yet. Open a school and tick “I applied here” to keep it in view.');
 }
 
+// --- the picker ------------------------------------------------------------------------
+const GROUPS: Record<Kind, [one: string, many: string, means: string]> = {
+  reach: ['reach', 'reaches', 'you’d need some luck'], target: ['target', 'targets', 'could go either way'], safety: ['safety', 'safeties', 'very likely'],
+};
+const groups = KINDS.map((kind) => ({ kind, title: make('h3'), list: make('ol'), rows: [] as Row[] }));
+/** Majors that often have their own, tougher admissions: computing, engineering, nursing, business. */
+const CROWDED = /^(11|14|5138|52)/;
+let picked: Option[] = [];
+let picking = 0;
+
+const percentOf = (p: number) => (p < 0.01 ? '<1%' : p > 0.95 ? '95%+' : p < 0.1 ? `${Math.round(p * 100)}%` : `${Math.round(p * 20) * 5}%`);
+function chance(i: number): { chance: number; kind: Kind } | null {
+  const { picker, cost } = state.prefs, p = chanceOf(SCHOOLS[i], { gpa: picker.gpa, score: cost.score, home: cost.homeState });
+  return p === null ? null : { chance: p, kind: kindOf(p, rateFor(SCHOOLS[i], cost.homeState)!) };
+}
+
+/** Picking takes a few milliseconds, so wait for a pause rather than doing it all through a drag. */
+function showPicksSoon() {
+  clearTimeout(picking);
+  if (view === 'picker') picking = window.setTimeout(choose, 120);
+}
+
+function choose() {
+  const { picker, cost, majors: wanted } = state.prefs, applied = new Set(state.applied);
+  const keep = new Set<number>(), options: Option[] = [];
+  for (const i of order) {
+    const s = SCHOOLS[i], c = chance(i);
+    if (!c) continue;
+    if (picker.keep && applied.has(s.id)) keep.add(i);
+    else if (s.service || (s.women && picker.single !== 'women') || (s.men && picker.single !== 'men')) continue;
+    else if (cost.budget !== null && costOf(i).net > cost.budget) continue;
+    else if (majors[0] && majors[0].degrees[i] === 0) continue;
+    options.push({ school: i, ...c, score: scores[i] });
+  }
+  const nothing = shares.every((x) => x === 0);
+  picked = nothing ? [] : pick(options, picker.count, keep);
+
+  const { any, offers } = outlook(picked), bad = input('gpa').validity.rangeOverflow;
+  put($('outlook'), bad ? 'Use your unweighted GPA, which is 4.0 or lower.'
+    : nothing ? 'Every slider is at 0. Raise one so there’s something to pick by.'
+      : !picked.length ? 'Nothing fits. Try a higher budget or a different major.'
+        : `You’d likely get into about ${Math.max(1, Math.round(offers))} of these ${picked.length}. Chance of at least one: ${any > 0.95 ? 'over 95%' : percentOf(any)}.`);
+  const notes = [
+    picker.gpa === null && cost.score === null ? 'Add your GPA for your own chances. For now these are each college’s overall admit rate.' : 'Chances are rough estimates. Essays, activities and classes matter too.',
+    majors[0] && CROWDED.test(wanted[0]) ? `${majors[0].name} is often harder to get into than the college itself.` : '',
+    cost.budget !== null ? `Only schools within your ${usd(cost.budget)} budget.` : '',
+    picked.length && picked.length < picker.count ? `Only ${picked.length} fit.` : keep.size > picker.count ? `You’ve already applied to ${keep.size}.` : '',
+    'Don’t like one? Open it and choose Hide school.',
+  ];
+  put($('pickNote'), notes.filter(Boolean).join(' '));
+  drawPicks();
+}
+
+function drawPicks() {
+  const applied = new Set(state.applied), at = new Map(Array.from(order, (i, pos) => [i, pos]));
+  for (const { kind, title, list, rows } of groups) {
+    const mine = picked.filter((o) => o.kind === kind && at.has(o.school)).sort((a, b) => b.score - a.score), [one, many, means] = GROUPS[kind];
+    title.hidden = !mine.length;
+    put(title, `${mine.length} ${mine.length === 1 ? one : many}: ${means}`);
+    const odds = new Map(mine.map((o) => [o.school, percentOf(o.chance)]));
+    fill(list, rows, mine.map((o) => at.get(o.school)!), applied, (i) => odds.get(i)!);
+  }
+}
+
 // --- moving around -------------------------------------------------------------------
-type View = 'sliders' | 'schools' | 'quiz' | 'costs' | 'profiles' | 'about';
+type View = 'sliders' | 'schools' | 'quiz' | 'costs' | 'picker' | 'profiles' | 'about';
 let view: View = 'schools';
 
 function go(to: View) {
@@ -249,9 +317,10 @@ function go(to: View) {
   for (const b of $('nav').querySelectorAll('button')) {
     if (b.dataset.to === to) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   }
-  for (const s of ['schools', 'quiz', 'costs', 'profiles', 'about']) $(s).hidden = s !== to;
+  for (const s of ['schools', 'quiz', 'costs', 'picker', 'profiles', 'about']) $(s).hidden = s !== to;
   if (to === 'quiz') quiz.open();
   if (to === 'schools') showList();
+  if (to === 'picker') choose();
 }
 
 // --- one school, opened -----------------------------------------------------------
@@ -268,11 +337,12 @@ function openSchool(i: number) {
   if (i < 0) $('school').replaceChildren();
   else if (innerWidth <= 720) scrollTo(0, 0);
   showList();
+  if (view === 'picker') drawPicks();
 }
 
 function buildDetail(i: number) {
   const s = SCHOOLS[i], percent = (x: number) => `${Math.round(x * 100)}%`;
-  const lines = new Map<string, [dt: HTMLElement, dd: HTMLElement]>(['Cost a year', 'Real cost', 'Four years', 'Discount', 'Scholarships', 'Debt', '1st major', '2nd major', 'Typical pay', 'Admission', 'Students', 'From home']
+  const lines = new Map<string, [dt: HTMLElement, dd: HTMLElement]>(['Cost a year', 'Real cost', 'Four years', 'Discount', 'Scholarships', 'Debt', '1st major', '2nd major', 'Typical pay', 'Admission', 'Your chance', 'Students', 'From home']
     .map((label) => [label, [make('dt', { textContent: label }), make('dd')]]));
   const list = make('dl', {}, ...[...lines.values()].flat());
   /** One labelled fact. Hides the line when there's nothing to say. */
@@ -308,6 +378,8 @@ function buildDetail(i: number) {
     say('Debt', s.debt !== null && (s.borrowPct !== null ? `${s.borrowPct}% borrow, owing about ${usd(s.debt)}` : `Borrowers owe about ${usd(s.debt)}`));
     say('Typical pay', s.earn10 !== null && `${usd(s.earn10)}, ten years after starting`);
     say('Admission', s.admit !== null && `${percent(s.admit)} get in${s.gradRate !== null ? `, ${percent(s.gradRate)} graduate` : ''}`);
+    const { picker, cost: given } = state.prefs, mineToo = picker.gpa !== null || given.score !== null ? chance(i) : null;
+    say('Your chance', mineToo !== null && `About ${percentOf(mineToo.chance)}, a ${mineToo.kind}`);
     say('Students', `${count(s.undergrads)} undergrads${s.ratio !== null ? `, ${s.ratio} per professor` : ''}`);
     ['1st major', '2nd major'].forEach((label, n) => {
       const m = majors[n] as Major | undefined, degrees = m ? rounded(m.degrees[i]) : 0;
@@ -376,18 +448,23 @@ function buildControls() {
   $('sliders').append(...FACTOR_KEYS.filter((k) => !FACTORS[k].wildcard).map(factor), group);
 
   $('homeState').append(...STATES.map((s) => make('option', { textContent: s })));
-  const pick = <T extends string>(id: string, set: (v: T) => Action) => { $(id).onchange = () => { act(set($<HTMLSelectElement>(id).value as T)); showFields(); }; };
-  pick('homeState', (v) => ({ type: 'cost', patch: { homeState: v || null } }));
-  pick<CostMode>('mode', (mode) => ({ type: 'cost', patch: { mode } }));
-  for (const id of ['income', 'sai', 'scholarships', 'budget', 'score'] as const) {
-    const e = input(id);
-    e.oninput = () => {
-      if (!e.validity.rangeOverflow && !e.validity.rangeUnderflow && !e.validity.badInput) {
-        if (e.value !== '') act({ type: 'cost', patch: { [id]: e.valueAsNumber } });
-        else if (id !== 'income' && id !== 'sai') act({ type: 'cost', patch: { [id]: id === 'scholarships' ? 0 : null } });
-      }
-    };
-  }
+  $('pickState').append(...[...$<HTMLSelectElement>('homeState').options].map((o) => o.cloneNode(true)));
+  $('picks').append(...groups.flatMap((g) => [g.title, g.list]));
+  const choice = <T extends string>(id: string, set: (v: T) => Action) => { $(id).onchange = () => { act(set($<HTMLSelectElement>(id).value as T)); showFields(); }; };
+  for (const id of ['homeState', 'pickState']) choice(id, (v) => ({ type: 'cost', patch: { homeState: v || null } }));
+  choice<PickerSettings['single']>('single', (single) => ({ type: 'picker', patch: { single } }));
+  choice<CostMode>('mode', (mode) => ({ type: 'cost', patch: { mode } }));
+  /** A number box. `set` gets null when it's emptied, and nothing while what's typed makes no sense. */
+  const numeric = (id: string, set: (v: number | null) => void) => {
+    const e = input(id), { validity: v } = e;
+    e.oninput = () => { if (!v.rangeOverflow && !v.rangeUnderflow && !v.badInput) set(e.value === '' ? null : e.valueAsNumber); else showPicksSoon(); };
+  };
+  for (const id of ['income', 'sai', 'scholarships'] as const) numeric(id, (v) => { if (v !== null || id === 'scholarships') act({ type: 'cost', patch: { [id]: v ?? 0 } }); });
+  numeric('budget', (budget) => act({ type: 'cost', patch: { budget } }));
+  for (const id of ['score', 'pickScore']) numeric(id, (score) => act({ type: 'cost', patch: { score } }));
+  numeric('gpa', (gpa) => act({ type: 'picker', patch: { gpa } }));
+  numeric('many', (v) => { if (v !== null) act({ type: 'picker', patch: { count: Math.round(v) } }); });
+  input('keep').onchange = () => act({ type: 'picker', patch: { keep: input('keep').checked } });
   for (const b of $('nav').querySelectorAll('button')) b.onclick = () => go(b.dataset.to as View);
   $('hintGo').onclick = () => go($('hintGo').dataset.to as View);
   $('reset').onclick = () => act({ type: 'reset' }, 'Reset.');
@@ -427,16 +504,18 @@ function buildControls() {
 
 /** Set every control from state: at startup, and after a reset, undo or profile change. */
 function showControls() {
-  const { weights, wildcard, cost } = state.prefs;
+  const { weights, wildcard, cost, picker } = state.prefs;
   for (const k of FACTOR_KEYS) input(k).value = String(weights[k]);
   input('wildcard').value = String(wildcard);
-  $<HTMLSelectElement>('homeState').value = cost.homeState ?? '';
   $<HTMLSelectElement>('mode').value = cost.mode;
+  $<HTMLSelectElement>('single').value = picker.single;
+  input('many').value = String(picker.count);
+  input('gpa').value = picker.gpa === null ? '' : String(picker.gpa);
+  input('keep').checked = picker.keep;
   input('income').value = String(cost.income);
   input('sai').value = String(cost.sai);
   input('scholarships').value = String(cost.scholarships);
   input('budget').value = cost.budget === null ? '' : String(cost.budget);
-  input('score').value = cost.score === null ? '' : String(cost.score);
   $('saved').replaceChildren(...state.profiles.map(({ name }) => make('li', {},
     make('span', { textContent: name === state.activeProfile ? `${name} (loaded)` : name }),
     make('button', { type: 'button', className: 'link', textContent: 'Load', onclick: () => act({ type: 'loadProfile', name }, `Loaded “${name}”.`) }),
@@ -476,9 +555,14 @@ function showLabels() {
     veil.style.setProperty('--from', String(weights[k] * by / 10));
     veil.style.setProperty('--to', String(weights[k] / 10));
   }
-  // The quiz can set the home state from a ZIP code.
-  const home = $<HTMLSelectElement>('homeState'), now = state.prefs.cost.homeState ?? '';
-  if (home.value !== now) home.value = now;
+  // These two are asked in more than one place, and the quiz can set the home state from a ZIP code.
+  const { homeState, score } = state.prefs.cost;
+  for (const [id, now] of [['homeState', homeState], ['pickState', homeState], ['score', score], ['pickScore', score]] as const) {
+    const e = input(id);
+    if (e.value !== String(now ?? '') && e !== document.activeElement) e.value = String(now ?? '');
+  }
+  $('keepRow').hidden = !state.applied.length;
+  put($('keepText'), `Include the ${state.applied.length} you applied to`);
 }
 
 const quiz = makeQuiz(() => state.prefs, act, () => go('schools'));

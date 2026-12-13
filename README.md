@@ -1,12 +1,12 @@
 # College preference calculator
 
-Rank 1,445 US colleges by your own priorities. Take the quiz (majors, what's fun, where), move the sliders, and the order updates at once.
+Rank 1,445 US colleges by your own priorities. Take the quiz (majors, what's fun, where), move the sliders, and the order updates at once. Then add your GPA, and the picker builds a list of reaches, targets and safeties.
 
 **Use it here: https://hamnerrc.github.io/college-ranker/**
 
-It runs entirely in your browser. What you enter (income, ZIP code, schools you applied to) is saved there and never sent anywhere. Use "Download backup" under Saved to move your settings to another browser or computer.
+It runs entirely in your browser. What you enter (income, GPA, ZIP code, schools you applied to) is saved there and never sent anywhere. Use "Download backup" under Saved to move your settings to another browser or computer.
 
-Scores are comparative decision aids. They are not admission probabilities or predicted outcomes.
+Scores are comparative decision aids. They are not admission probabilities or predicted outcomes. The picker's chances of admission are separate, and rough.
 
 ## How it fits together
 
@@ -31,10 +31,13 @@ src/model/program.ts      folds the chosen majors into academics and research
 src/model/social.ts       "fun", from the quiz
 src/model/location.ts     location, from the quiz
 src/model/cost.ts         net price, merit aid, regional tuition deals, affordability
+src/model/chances.ts      chance of admission, from admit rate, GPA and test score
+src/model/picks.ts        the picker: which schools make the best list
 src/model/ranking.ts      weights, the "still pay off?" scaling, sorting
 src/model/code.ts         packs small numbers into text
 src/state.ts              what is remembered, profiles, reading saved data safely
 data/wue.txt              schools in the Western Undergraduate Exchange, kept by hand
+data/residency.txt        admit rates for in-state and out-of-state applicants, with sources, kept by hand
 tests/                    checks on the data, the model and saved state
 ```
 
@@ -62,6 +65,10 @@ The page is meant to run on a machine with little memory or CPU to spare. To kee
 
 **Social and location** come from the quiz. "A lot" counts three times as much as "some". Until the social questions are answered they all count equally.
 
+**Chances of admission** start from a school's real admit rate (for in-state or out-of-state applicants, where `data/residency.txt` has it). GPA and test score are put on one scale and compared with that school's applicants. `tests/chances.test.ts` checks the results against admit rates by GPA and score that UC Davis, UC San Diego, UCLA, Princeton and Stanford have published: they typically land within a factor of 1.6 in odds, so 30% could mean 21% or 41%. Those are all selective schools, so expect less elsewhere.
+
+**The picker** chooses the list with the best expected result, where a list is worth the best school on it that says yes. It treats scores a few tenths apart as near ties, assumes luck is partly shared between schools, and holds to a counselor's usual mix. It leaves out schools over the budget, without the first-choice major, or for one gender unless asked.
+
 ## Working on it
 
 ```
@@ -78,6 +85,8 @@ npm run data      # rebuild data/schools.json (needs Python with pandas, openpyx
 | The majors offered | `MAJORS` in `src/model/majors.ts`, one line each |
 | A quiz question answered no, some or a lot | `TRAIT_KEYS` in `types.ts`, a recipe in `TRAITS` in `ratings.ts`, and its wording in `SOCIAL_WANTS` or `PLACE_WANTS` |
 | The aid model | `src/model/cost.ts` |
+| How much grades and scores count toward admission | `SLOPES` in `src/model/chances.ts` |
+| The mix of reaches, targets and safeties | `mix` in `src/model/picks.ts`, `kindOf` in `chances.ts` |
 | Which schools are included | `MIN_UNDERGRADS`, `SKIP_CARNEGIE`, `SKIP_NAMES` in `scripts/build_data.py` |
 | Add a fact about every school | a column in `build()` in `scripts/build_data.py`, plus the `Facts` type in `src/model/types.ts` |
 | Add a factor | `FACTOR_KEYS` in `types.ts`, `FACTORS` and `DEFAULT_WEIGHTS` in `config.ts`, then either a recipe in `ratings.ts` and its key in `FIXED_KEYS`, or a live rating like `location.ts` |
@@ -90,6 +99,7 @@ Schools are matched to OpenAlex by website and name, one to one. Ambiguous ones 
 
 ## Known limits
 
+- Chances of admission can't see essays, activities, course rigor, early decision or the major applied to. Majors like computer science and nursing can be far harder to get into than the school as a whole. In-state and out-of-state rates are known for about 50 schools.
 - Social life and class size are inferred from proxies. No federal dataset measures either.
 - Strength in a major means size and research, which are not the same as good teaching. Papers by subject are exact for the 800 schools that publish most and estimated for the rest.
 - Net prices are averages by income. They miss assets and siblings in college. Out-of-state aid at public universities is the least certain part. A price typed in for a school always replaces the estimate.

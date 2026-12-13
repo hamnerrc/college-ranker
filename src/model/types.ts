@@ -21,7 +21,7 @@ type N = number | null; // null: the school doesn't report it
 
 /** Numbers the page itself needs, to price a school, place it and describe it. */
 export const PAGE_FIELDS = [
-  'id', 'public', 'locale', 'lat', 'lon', 'undergrads', 'ratio', 'admit', 'sat25', 'sat75', 'gradRate', 'earn10', 'metroPop', 'winterF', 'summerF',
+  'id', 'public', 'locale', 'lat', 'lon', 'undergrads', 'ratio', 'admit', 'admitIn', 'admitOut', 'tests', 'sat25', 'sat75', 'gradRate', 'earn10', 'metroPop', 'winterF', 'summerF',
   'coa', 'tuitionIn', 'tuitionOut', 'net', 'net1', 'net2', 'net3', 'net4', 'net5',
   'grantPct', 'pellPct', 'pellAvg', 'statePct', 'stateAvg', 'instPct', 'instAvg', 'debt', 'borrowPct',
 ] as const;
@@ -40,7 +40,14 @@ export interface School {
   lon: number;
   undergrads: number;
   ratio: N; // students per faculty member
+  women: boolean; // admits only women as undergraduates
+  men: boolean;
   admit: N; // share admitted, 0-1
+  admitIn: N; // the same for in-state and out-of-state US applicants, where known to differ
+  admitOut: N;
+  tests: 0 | 1 | 2 | null; // SAT or ACT: not looked at, optional, required
+  middle: number; // where its average applicant sits, in SAT points (see chances.ts)
+  base: number; // and that person's log-odds of getting in
   sat25: N; // a quarter of students scored below this, out of 1600
   sat75: N;
   gradRate: N; // within six years
@@ -69,11 +76,14 @@ export interface School {
 }
 
 /** Facts used only at build time, to work out ratings and traits. */
-export interface Facts extends Omit<School, 'wue'> {
+export interface Facts extends Omit<School, 'wue' | 'women' | 'men' | 'middle' | 'base'> {
   wue: 0 | 1;
   flag: string | null;
   grads: number;
   sat: N;
+  score: N; // typical SAT or ACT of enrolled students, in SAT points, fall 2023
+  scoreShare: N; // percent of them who sent one
+  score2019: N; // the same before most schools made tests optional
   retention: N;
   research: N; // yearly research spending, $ millions
   cited: N; // lifetime citations

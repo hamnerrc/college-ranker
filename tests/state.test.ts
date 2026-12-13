@@ -5,7 +5,7 @@ const run = (actions: Action[], from: AppState = initialState()) => actions.redu
 
 describe('profiles', () => {
   const tuned = run([
-    { type: 'weight', factor: 'affordability', value: 9 }, { type: 'wildcard', value: 2 },
+    { type: 'weight', factor: 'affordability', value: 9 }, { type: 'wildcard', value: 2 }, { type: 'picker', patch: { gpa: 3.7, count: 12, single: 'women' } },
     { type: 'override', id: 110662, factor: 'social', value: 3 }, { type: 'manualNet', id: 110662, value: 15_000 },
     { type: 'majors', majors: ['1107', '3025'] }, { type: 'social', patch: { size: 'small', wants: { coast: 2, sports: 0 } } },
     { type: 'location', patch: { zip: '981', distance: 'near', wants: { safe: 1 } } },
@@ -98,6 +98,7 @@ describe('damaged saved data', () => {
     expect(s.prefs.weights.social).toBe(10);
     expect(s.prefs.weights.prestige).toBe(5);
     expect(s.prefs.wildcard).toBe(0);
+    expect(readState({ prefs: { picker: { count: 900, gpa: 'A', single: 'all', keep: 1 } } }).prefs.picker).toEqual({ count: 20, gpa: null, single: 'none', keep: false });
     expect(s.prefs.overrides).toEqual({ 7: { social: 10 } });
   });
 });

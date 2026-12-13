@@ -16,7 +16,9 @@ Needs: pandas, openpyxl, xlrd.
 
 Sources
     College Scorecard (US Dept. of Education): costs, outcomes, admissions
-    IPEDS (NCES): research spending, grant aid, dorm capacity, athletics, yield
+    IPEDS (NCES): research spending, grant aid, dorm capacity, athletics, yield,
+        test policies and scores
+    Colleges and university systems: admit rates by residency (data/residency.txt)
     OpenAlex: citations (local snapshot) and recent papers by subject (API)
     NOAA 1991-2020 climate normals, and weather stations' elevations
     Census Bureau: metro populations, coastline, ZIP code areas
@@ -54,6 +56,7 @@ RAW = ROOT / "data" / "raw"
 OUT = ROOT / "data" / "schools.json"
 OUT_PROGRAMS = ROOT / "data" / "programs.json"
 WUE = ROOT / "data" / "wue.txt"
+RESIDENCY = ROOT / "data" / "residency.txt"
 OPENALEX_SNAPSHOT = ROOT.parent / "openalex-institutions"
 
 IPEDS = "https://nces.ed.gov/ipeds/datacenter/data/"
@@ -68,6 +71,7 @@ SOURCES = {
     "IC2024_Dict.zip": IPEDS + "IC2024_Dict.zip",
     "IC2023.zip": IPEDS + "IC2023.zip",  # last year that publishes dorm capacity here
     "ADM2023.zip": IPEDS + "ADM2023.zip",
+    "ADM2019.zip": IPEDS + "ADM2019.zip",  # last scores before most schools went test-optional
     "SFA2223.zip": IPEDS + "SFA2223.zip",
     "F2223_F1A.zip": IPEDS + "F2223_F1A.zip",  # finance, public institutions
     "F2223_F2.zip": IPEDS + "F2223_F2.zip",  # finance, private nonprofits
@@ -157,6 +161,11 @@ OPENALEX_IDS = {
     160621: "I145610796",  # Southern University and A&M
 }
 
+
+# ACT composite to SAT total, from the testing companies' 2018 concordance.
+ACT_SAT = ([9, 12, 16, 20, 24, 28, 32, 34, 36], [590, 710, 890, 1040, 1180, 1310, 1430, 1500, 1590])
+# Require a test again for students applying now, though IPEDS still lists them as optional or blind.
+TESTS_BACK = {110404, 130794, 135726, 162928, 166027, 182670, 190415, 204796, 215062, 217156, 228778, 243744, 243780}
 
 # ---------------------------------------------------------------------------
 # Loading helpers
@@ -500,8 +509,25 @@ def build() -> tuple[pd.DataFrame, list[str], dict]:
     f2 = read_zip_csv("F2223_F2.zip", ["UNITID", "F2E021"]).set_index("UNITID").F2E021
     df["research"] = num(f1).reindex(df.index).fillna(num(f2).reindex(df.index))
 
-    adm = read_zip_csv("ADM2023.zip", ["UNITID", "ADMSSN", "ENRLT"]).set_index("UNITID")
-    df["yield"] = (num(adm.ENRLT) / num(adm.ADMSSN)).reindex(df.index)
+    scores = ["SATVR25", "SATMT25", "SATVR75", "SATMT75", "ACTCM25", "ACTCM75"]
+    adm = read_zip_csv("ADM2023.zip", ["UNITID", "ADMSSN", "ENRLT", "ADMCON7", "SATPCT", "ACTPCT", *scores]).set_index("UNITID").apply(num)
+    df["yield"] = (adm.ENRLT / adm.ADMSSN).reindex(df.index)
+
+    def typical_score(a: pd.DataFrame) -> pd.Series:
+        """Middle of the enrolled class on the SAT scale, from whichever tests are reported."""
+        sat = (a.SATVR25 + a.SATMT25 + a.SATVR75 + a.SATMT75) / 2
+        act = (a.ACTCM25 + a.ACTCM75) / 2
+        return pd.concat([sat, pd.Series(np.interp(act, *ACT_SAT), act.index).where(act.notna())], axis=1).mean(axis=1)
+
+    df["score"] = typical_score(adm).reindex(df.index)
+    df["scoreShare"] = (adm.SATPCT.fillna(0) + adm.ACTPCT.fillna(0)).clip(upper=100).reindex(df.index)
+    df["score2019"] = typical_score(read_zip_csv("ADM2019.zip", ["UNITID", *scores]).set_index("UNITID").apply(num)).reindex(df.index)
+    # 2 required, 1 optional, 0 not looked at
+    df["tests"] = adm.ADMCON7.map({1: 2, 5: 1, 3: 0}).reindex(df.index)
+    df.loc[df.index.isin(TESTS_BACK), "tests"] = 2
+    places = [[c.strip() for c in line.split("|")] for line in RESIDENCY.read_text().splitlines() if line[:1].isdigit()]
+    rate = lambda col: pd.Series({int(r[0]): float(r[col]) / 100 for r in places if r[col] != "-"}).reindex(df.index)
+    df["admitIn"], df["admitOut"] = rate(1), rate(2)
 
     sfa = read_zip_csv("SFA2223.zip", ["UNITID", "AGRNT_P"] + [f"{k}GRNT_{s}" for k in "PSI" for s in "PA"]).set_index("UNITID")
     df = df.join(sfa.apply(num))
@@ -553,6 +579,10 @@ def build() -> tuple[pd.DataFrame, list[str], dict]:
     o["sat"] = df.SAT_AVG
     o["sat25"], o["sat75"] = df.SATVR25 + df.SATMT25, df.SATVR75 + df.SATMT75
     o["yield"] = df["yield"].round(3)
+    o["admitIn"], o["admitOut"] = df.admitIn.round(3), df.admitOut.round(3)  # US applicants, where known to differ
+    o["tests"] = df.tests  # 2 required, 1 optional, 0 not looked at
+    o["score"], o["scoreShare"] = df.score.round(), df.scoreShare  # fall 2023, and % of students who sent one
+    o["score2019"] = df.score2019.round()
     o["gradRate"], o["retention"] = df.C150_4.round(3), df.RET_FT4.round(3)
     o["carnegie"] = df.CARNEGIERSCH
     o["research"] = (df.research / 1e6).round(2)  # $ millions

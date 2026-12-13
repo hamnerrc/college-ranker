@@ -1,0 +1,68 @@
+# First-year admit rates, in percent, for US applicants by where they live, at colleges
+# where they differ from the headline rate. The headline rate counts everyone, including
+# international applicants, who are often admitted far less.
+#
+# id | in-state | out-of-state | source | college        ("-" means not published)
+#
+# Sources
+#   UC    admits / applications for fall 2026, University of California Office of the President.
+#         Merced, Riverside and Santa Cruz are left out: their admits may include referrals.
+#   UW    three-year average, admit.washington.edu/apply/first-year/by-the-numbers
+#   CDS   each college's own Common Data Set (section C1), 2024 or 2025, as collected by
+#         Dewey Smart, deweysmart.com/admissions/real-acceptance-rates (CC BY-NC 4.0)
+#   press fall 2024-2026 figures from the college's announcements or Common Data Set, as
+#         reported by admissions sites. The least certain of the four.
+160977 | - | 27.6 | CDS | Bates College
+223232 | - | 54.5 | CDS | Baylor University
+196079 | 31.3 | 79.2 | CDS | Binghamton University
+165015 | - | 63.7 | CDS | Brandeis University
+173258 | - | 39.3 | CDS | Carleton College
+217882 | 52.9 | 40.4 | CDS | Clemson University
+198385 | - | 20.4 | CDS | Davidson College
+212054 | - | 76.2 | CDS | Drexel University
+131469 | - | 49.2 | CDS | George Washington University
+139755 | 30 | 9 | press | Georgia Institute of Technology
+115409 | - | 17.8 | CDS | Harvey Mudd College
+212911 | - | 23.3 | CDS | Haverford College
+191649 | - | 81.9 | CDS | Hofstra University
+153603 | 92.1 | - | CDS | Iowa State University
+232423 | 64.2 | - | CDS | James Madison University
+146719 | - | 87.1 | CDS | Loyola University Chicago
+199193 | 46.2 | - | CDS | NC State University
+204501 | - | 45.4 | CDS | Oberlin College
+204796 | 45.1 | 46.4 | press | Ohio State University
+214777 | 56.7 | 53.3 | press | Penn State (University Park)
+186131 | - | 5.5 | CDS | Princeton University
+243780 | 71 | 43.6 | press | Purdue University
+194824 | - | 68.5 | CDS | Rensselaer Polytechnic Institute
+122409 | 31.3 | 90.7 | CDS | San Diego State University
+122931 | - | 54.4 | CDS | Santa Clara University
+196097 | 40.0 | 62.9 | CDS | Stony Brook University
+229115 | 74.8 | - | CDS | Texas Tech University
+110635 | 12.4 | 10.0 | UC | UC Berkeley
+110644 | 34.7 | 71.0 | UC | UC Davis
+110653 | 22.7 | 49.5 | UC | UC Irvine
+110680 | 24.1 | 37.2 | UC | UC San Diego
+110705 | 34.6 | 63.9 | UC | UC Santa Barbara
+110662 | 10.2 | 14.9 | UC | UCLA
+196088 | - | 70.5 | CDS | University at Buffalo
+106397 | 79.2 | - | CDS | University of Arkansas
+126614 | 81.3 | 67.2 | CDS | University of Colorado Boulder
+129020 | 40.5 | 58.5 | CDS | University of Connecticut
+134130 | 22.3 | 20.5 | press | University of Florida
+139959 | 42.1 | 27.9 | CDS | University of Georgia
+225511 | 77.5 | 62.3 | CDS | University of Houston
+145637 | 49.8 | 31.6 | press | University of Illinois Urbana-Champaign
+153658 | 84.6 | - | CDS | University of Iowa
+163286 | 43.7 | 45.5 | press | University of Maryland, College Park
+170976 | 42 | 13 | press | University of Michigan, Ann Arbor
+199120 | 37.0 | 9.6 | CDS | University of North Carolina at Chapel Hill
+152080 | - | 10.6 | CDS | University of Notre Dame
+195030 | - | 58.6 | CDS | University of Rochester
+228778 | 35.9 | 7.5 | press | University of Texas at Austin
+234076 | 25.9 | 13.8 | press | University of Virginia
+236948 | 47 | 39 | UW | University of Washington (Seattle)
+240444 | 58.8 | 45.6 | press | University of Wisconsin, Madison
+197133 | - | 29.2 | CDS | Vassar College
+233921 | 47.3 | 58.7 | CDS | Virginia Tech
+168218 | - | 21.6 | CDS | Wellesley College

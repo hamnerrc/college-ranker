@@ -5,7 +5,7 @@ import packed from './packed.json' with { type: 'json' };
 
 const lines = (s: string) => s.split('\n');
 const alias = lines(packed.alias), city = lines(packed.city), state = lines(packed.state);
-const service = new Set(packed.service), wue = new Set(packed.wue);
+const service = new Set(packed.service), wue = new Set(packed.wue), women = new Set(packed.women), men = new Set(packed.men);
 
 /** Every school, alphabetical. Elsewhere a school is usually referred to by its index here. */
 export const SCHOOLS: School[] = lines(packed.name).map((name, i) => {
@@ -13,6 +13,10 @@ export const SCHOOLS: School[] = lines(packed.name).map((name, i) => {
   PAGE_FIELDS.forEach((f, j) => ((s as unknown as Record<string, number | null>)[f] = packed.numbers[j][i]));
   s.service = service.has(s.id);
   s.wue = wue.has(s.id);
+  s.women = women.has(s.id);
+  s.men = men.has(s.id);
+  s.middle = packed.middle[i];
+  s.base = packed.base[i] / 100;
   return s;
 });
 export const INDEX = new Map(SCHOOLS.map((s, i) => [s.id, i]));

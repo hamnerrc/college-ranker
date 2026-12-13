@@ -15,10 +15,11 @@
         <button data-to="schools">Schools</button>
         <button data-to="quiz">Quiz</button>
         <button data-to="costs">Costs</button>
+        <button data-to="picker">Picker</button>
         <button data-to="profiles">Saved</button>
-        <button data-to="about">How it works</button>
+        <button data-to="about">Help</button>
       </nav>
-      <p class="soft">Ranks US colleges by what matters to you. Not your odds of getting in.</p>
+      <p class="soft">Ranks US colleges by what matters to you.</p>
     </header>
 
     <aside>
@@ -58,8 +59,28 @@
         </div>
       </section>
 
+      <section id="picker" hidden>
+        <p class="soft">Builds a list from your rankings. What you enter stays in your browser.</p>
+        <div class="halves">
+          <div>
+            <label class="field">How many schools? <input id="many" type="number" min="1" max="20" step="1" /></label>
+            <label class="field"><span>GPA <small>Unweighted, out of 4</small></span> <input id="gpa" type="number" min="0" max="4" step="0.01" placeholder="Like 3.7" /></label>
+            <label class="field">SAT or ACT <input id="pickScore" type="number" min="1" max="1600" placeholder="Optional" /></label>
+          </div>
+          <div>
+            <label class="field">Home state <select id="pickState"></select></label>
+            <label class="field">Women’s and men’s colleges <select id="single"><option value="none">Leave out</option><option value="women">Include women’s</option><option value="men">Include men’s</option></select></label>
+            <label id="keepRow"><input id="keep" type="checkbox" /> <span id="keepText"></span></label>
+          </div>
+        </div>
+        <p id="outlook" role="status"></p>
+        <div class="columns"><span>Chance</span><span>School</span><span>Cost a year</span><span>Score of 10</span></div>
+        <div id="picks"></div>
+        <p id="pickNote" class="soft"></p>
+      </section>
+
       <section id="profiles" hidden>
-        <p class="soft">Save this setup under a name, then try another and switch between them. It keeps your sliders, quiz answers, costs and any ratings you changed. Your latest changes are kept automatically. Everything stays in this browser and nothing is sent anywhere.</p>
+        <p class="soft">Save this setup under a name, then try another and switch between them. It keeps your sliders, quiz answers, costs, picker answers and any ratings you changed. Your latest changes are kept automatically. Everything stays in this browser and nothing is sent anywhere.</p>
         <form id="save" class="form"><label class="field">Name <input id="profileName" maxlength="40" autocomplete="off" /></label> <button class="button">Save</button></form>
         <ul id="saved"></ul>
         <p><button id="export" class="link">Download backup</button> &nbsp; <button id="import" class="link">Load backup</button></p>
@@ -67,14 +88,14 @@
       </section>
 
       <section id="about" hidden>
-        <p>Every school is rated from 0 to 10 on seven things, using public data. Your sliders decide how much each one counts, and the score is the average. Use it to compare schools, not to predict how things would turn out.</p>
-        <p><b>Will a top college still pay off?</b> Strong academics, research and a famous name help most by leading to good jobs. AI could take over many of those jobs, or it might not. The less you think they’ll pay off, the less those three sliders count. Nobody knows the answer, so try all five: a school that stays near the top each time is a good pick either way.</p>
-        <p><b>Ratings are estimates.</b> Treat schools a few tenths apart as tied. Open a school to change any rating. Social life and class size are the roughest guesses.</p>
-        <p><b>Majors</b> are compared with the same major elsewhere on graduates, research and pay, which isn’t the same as good teaching.</p>
-        <p><b>Costs</b> are averages for students like you. Scholarships are a guess, since colleges don’t report them. Debt covers federal loans only.</p>
-        <p><b>Crime</b> counts reported robberies, assaults and burglaries on and beside campus. It leaves out sexual assault, because those counts mostly show how safe students feel reporting it.</p>
-        <p><b>Military academies</b> start hidden. They’re free or cheap, but you owe years of service.</p>
-        <p class="soft">Sources: College Scorecard (November 2026), IPEDS, OpenAlex, NOAA, Census Bureau, EPA, Campus Safety and Security, WICHE.</p>
+        <p>Every college is rated from 0 to 10 on seven things, using public data. Your sliders decide how much each one counts, and the score is the average. It’s for comparing colleges. It isn’t your odds of getting in.</p>
+        <p><b>Will a top college still pay off?</b> Strong academics, research and a famous name help most by leading to good jobs, and AI could take over many of those. The less you think they’ll pay off, the less those three sliders count. Nobody knows, so try all five.</p>
+        <p><b>Ratings are estimates.</b> Treat colleges a few tenths apart as tied. Open one to change its ratings. Majors are compared on graduates, research and pay, not on teaching.</p>
+        <p><b>Costs</b> are averages for students like you. Scholarships are a guess, and debt covers federal loans only.</p>
+        <p><b>Chances</b> start from each college’s real admit rate, then compare your GPA and test score with the people who apply there. They can’t see your essays, activities, classes or major, so treat them as rough.</p>
+        <p><b>The picker</b> looks for the list most likely to get you into a college you’d rank high. A reach is under 30%, or any college that admits fewer than 1 in 5. A safety is 80% or better, at a college that admits at least half.</p>
+        <p><b>Crime</b> counts robberies, assaults and burglaries reported on or beside campus. Sexual assault is left out, since those counts mostly show how safe people feel reporting it.</p>
+        <p class="soft">Sources: College Scorecard (November 2026), IPEDS, OpenAlex, NOAA, Census Bureau, EPA, Campus Safety and Security, WICHE, University of California, and Common Data Sets collected by Dewey Smart.</p>
       </section>
     </main>
 

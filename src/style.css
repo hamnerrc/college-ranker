@@ -86,6 +86,17 @@ main { grid-area: main; }
 #saved { margin: 16px 0; max-width: 440px; }
 #saved li { display: flex; gap: 16px; height: 34px; align-items: center; border-top: 1px solid var(--line); }
 #saved li > :first-child { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* The questions stay put and only the list scrolls, if a long one needs to. */
+#picker { display: flex; flex-direction: column; height: 100%; }
+#picker > * { flex: none; }
+#picker .halves { margin: 4px 0 6px; }
+#picker .field { grid-template-columns: minmax(0, 1fr) 124px; margin: 5px 0; line-height: 1.25; }
+#picker > #picks { flex: 0 1 auto; min-height: 120px; overflow-y: auto; }
+#picker :is(.row, .columns) { grid-template-columns: 56px minmax(0, 1fr) 84px 78px; }
+#keepRow { display: block; margin-top: 12px; }
+#outlook { font-weight: 600; padding: 6px 8px 0; }
+#pickNote { padding: 7px 8px 0; }
+h3 { font-size: 13px; font-weight: 600; margin: 0; padding: 7px 8px 3px; border-bottom: 1px solid var(--line); }
 #about { max-width: 640px; }
 #about p { margin-bottom: 11px; }
 
@@ -121,12 +132,19 @@ dt { color: var(--soft); max-width: 130px; }
 #stress > :nth-child(-n + 6) { color: var(--soft); font-size: 13px; }
 .actions { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 
-#note:not(:empty) { position: fixed; left: 24px; bottom: 16px; max-width: 320px; padding: 8px 14px; background: var(--ink); color: var(--page); border-radius: 6px; }
+#note { position: fixed; } /* even when empty, or it would take up a row */
+#note:not(:empty) { left: 24px; bottom: 16px; max-width: 320px; padding: 8px 14px; background: var(--ink); color: var(--page); border-radius: 6px; }
 
 /* Room to show prices beside your schools too. */
 @media (min-width: 1360px) {
   #mine :is(.row, .columns) { grid-template-columns: 44px minmax(0, 1fr) 78px 78px; }
   #mine :is(.row, .columns) > :nth-child(3) { display: block; }
+}
+/* Short windows: close up the opened school so it still fits. */
+@media (min-width: 721px) and (max-height: 700px) {
+  dl { row-gap: 0; margin: 5px 0 6px; }
+  .rate { height: 21px; }
+  #stress { margin: 5px 0; padding: 3px 0; }
 }
 /* Two columns: your schools sit above the list, and an opened school takes the list's place. */
 @media (max-width: 1199px) {
@@ -135,7 +153,7 @@ dt { color: var(--soft); max-width: 130px; }
   #mineList { columns: 2; column-gap: 24px; }
   #mine .columns { display: none; } /* two lists side by side, one heading over both would mislead */
   .open main { display: none; }
-  body:is([data-view=quiz], [data-view=profiles], [data-view=about]):not(.open) #side { display: none; }
+  body:is([data-view=quiz], [data-view=picker], [data-view=profiles], [data-view=about]):not(.open) #side { display: none; }
   .open #side { grid-row: 2 / 4; }
 }
 /* Phone: one thing at a time, with the sliders and your schools as a tab of their own. */
@@ -154,7 +172,9 @@ dt { color: var(--soft); max-width: 130px; }
   .slider input { height: 28px; }
   .row { height: 44px; grid-template-columns: 38px minmax(0, 1fr) 64px 44px; padding: 0 4px; }
   .columns { grid-template-columns: 38px minmax(0, 1fr) 80px 44px; padding: 0 4px; }
-  #columns > :last-child { overflow: hidden; height: 1.4em; } /* just "Score" */
+  #picker :is(.row, .columns) { grid-template-columns: 50px minmax(0, 1fr) 64px 44px; }
+  #picker .columns { grid-template-columns: 50px minmax(0, 1fr) 80px 44px; }
+  :is(#columns, #picker .columns) > :last-child { overflow: hidden; height: 1.4em; } /* just "Score" */
   header p { order: -1; margin: 0; }
   header h1 { order: -2; }
   .ask label { height: 40px; }

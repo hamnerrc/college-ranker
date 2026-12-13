@@ -6,11 +6,21 @@ import { clamp } from './model/scale.ts';
 import { DEFAULT_SOCIAL, SOCIAL_WANTS, type SocialSettings } from './model/social.ts';
 import { FACTOR_KEYS, type FactorKey, type FactorMap, type Want } from './model/types.ts';
 
+/** The picker's questions. The test score and home state are with the costs, which use them too. */
+export interface PickerSettings {
+  count: number; // schools to apply to
+  gpa: number | null; // unweighted
+  single: 'none' | 'women' | 'men'; // which single-sex colleges to consider
+  keep: boolean; // build around the schools already applied to
+}
+export const DEFAULT_PICKER: PickerSettings = { count: 8, gpa: null, single: 'none', keep: false };
+
 /** What a saved profile captures. */
 export interface Preferences {
   weights: FactorMap<number>;
   wildcard: number;
   cost: CostSettings;
+  picker: PickerSettings;
   location: LocationSettings;
   social: SocialSettings;
   /** First and second choice, as ids from model/majors.ts; '' for none. */
@@ -39,7 +49,7 @@ export interface AppState {
 export const initialState = (): AppState => ({
   prefs: {
     weights: { ...DEFAULT_WEIGHTS }, wildcard: DEFAULT_WILDCARD,
-    cost: { ...DEFAULT_COST }, location: { ...DEFAULT_LOCATION }, social: { ...DEFAULT_SOCIAL }, majors: ['', ''], overrides: {}, manualNet: {},
+    cost: { ...DEFAULT_COST }, picker: { ...DEFAULT_PICKER }, location: { ...DEFAULT_LOCATION }, social: { ...DEFAULT_SOCIAL }, majors: ['', ''], overrides: {}, manualNet: {},
   },
   applied: [],
   hidden: [...DEFAULT_HIDDEN],
@@ -51,6 +61,7 @@ export type Action =
   | { type: 'weight'; factor: FactorKey; value: number }
   | { type: 'wildcard'; value: number }
   | { type: 'cost'; patch: Partial<CostSettings> }
+  | { type: 'picker'; patch: Partial<PickerSettings> }
   | { type: 'location'; patch: Partial<LocationSettings> }
   | { type: 'social'; patch: Partial<SocialSettings> }
   | { type: 'majors'; majors: [string, string] }
@@ -88,6 +99,7 @@ export function reducer(state: AppState, a: Action): AppState {
     case 'weight': return set({ weights: { ...prefs.weights, [a.factor]: a.value } });
     case 'wildcard': return set({ wildcard: a.value });
     case 'cost': return set({ cost: { ...prefs.cost, ...a.patch } });
+    case 'picker': return set({ picker: { ...prefs.picker, ...a.patch } });
     case 'location': return set({ location: { ...prefs.location, ...a.patch } });
     case 'social': return set({ social: { ...prefs.social, ...a.patch } });
     case 'majors': return set({ majors: a.majors });
@@ -149,7 +161,7 @@ const majorId = (x: unknown) => (typeof x === 'string' && /^\d{4}$/.test(x) ? x 
 
 function readPrefs(x: unknown): Preferences {
   const d = initialState().prefs;
-  const p = bag(x), w = bag(p.weights), c = bag(p.cost), l = bag(p.location), so = bag(p.social);
+  const p = bag(x), w = bag(p.weights), c = bag(p.cost), l = bag(p.location), so = bag(p.social), pk = bag(p.picker);
   const majors = Array.isArray(p.majors) ? p.majors : [];
   const weights = { ...d.weights };
   for (const k of FACTOR_KEYS) weights[k] = number(w[k], 0, 10, d.weights[k]);
@@ -171,6 +183,12 @@ function readPrefs(x: unknown): Preferences {
       scholarships: number(c.scholarships, 0, 200_000, 0),
       budget: typeof c.budget === 'number' ? number(c.budget, 1000, 500_000, 1000) : null,
       score: typeof c.score === 'number' ? number(c.score, 1, 1600, 1000) : null,
+    },
+    picker: {
+      count: Math.round(number(pk.count, 1, 20, d.picker.count)),
+      gpa: typeof pk.gpa === 'number' ? number(pk.gpa, 0, 4, 3) : null,
+      single: oneOf(pk.single, ['none', 'women', 'men'] as const, 'none'),
+      keep: pk.keep === true,
     },
     location: {
       setting: oneOf(l.setting, ['any', 'city', 'mid', 'town', 'rural'] as const, 'any'),
