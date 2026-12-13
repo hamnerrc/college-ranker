@@ -1,7 +1,7 @@
 /**
  * The ranking: score = sum(weight x rating) / sum(weight).
  *
- * The AI Wildcard changes only the weights of the three "conventional advantage"
+ * The wildcard ("Will a top college still pay off?") changes only the weights of the three "conventional advantage"
  * factors. It never touches ratings or any other weight.
  *
  * Ratings sit in one flat array (seven numbers per school), so re-ranking every

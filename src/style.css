@@ -8,7 +8,7 @@
 [hidden] { display: none !important; }
 body {
   margin: 0 auto; max-width: 1440px; height: 100vh; min-height: 560px; padding: 12px 24px; background: var(--page);
-  display: grid; grid-template: "head head head" auto "controls main side" minmax(0, 1fr) / 240px minmax(0, 1.55fr) minmax(330px, 1fr); gap: 14px 36px;
+  display: grid; grid-template: "head head head" auto "controls main side" minmax(0, 1fr) / 254px minmax(0, 1.55fr) minmax(330px, 1fr); gap: 14px 36px;
   font: 14px/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; accent-color: var(--ink);
 }
 h1 { font-size: 16px; margin: 0; }
@@ -36,15 +36,26 @@ aside, main, #side { min-width: 0; min-height: 0; overflow-y: auto; }
 aside { grid-area: controls; padding-right: 2px; }
 aside h2 { margin: 0; }
 aside .soft { margin-bottom: 10px; }
-.slider { display: grid; grid-template-columns: 1fr auto; margin-bottom: 7px; }
-.slider input { grid-column: 1 / -1; width: 100%; height: 16px; margin: 2px 0 0; }
-.slider output { font-weight: 600; }
-#wildRow { border: solid var(--line); border-width: 1px 0; padding: 10px 0 8px; margin: 12px 0 10px; }
-#wildRow label { font-weight: 600; }
-#wildRow p { grid-column: 1 / -1; color: var(--soft); font-size: 13px; line-height: 1.35; }
-/* 0, 3, 5, 7 and 10, each under its place on the slider. */
-#stops { grid-column: 1 / -1; position: relative; height: 22px; font-size: 13px; }
-#stops button { position: absolute; transform: translateX(-50%); padding: 0 4px; }
+.slider { display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; margin-bottom: 7px; }
+.slider input { grid-area: 2 / 1 / 3 / -1; width: 100%; height: 16px; margin: 2px 0 0; }
+.slider output { grid-area: 1 / 3; font-weight: 600; }
+.slider small { grid-area: 1 / 2; margin-right: 10px; color: var(--soft); font-size: 13px; }
+/* Fades a slider's bar from what it counts as (--from) up to where it's set (--to). */
+.slider i { grid-area: 2 / 1 / 3 / -1; align-self: stretch; margin: 2px 0 0 calc(8px + (100% - 16px) * var(--from)); width: calc((100% - 16px) * (var(--to) - var(--from)) - 6px); background: var(--page); opacity: .72; pointer-events: none; }
+/* One question and the three sliders it scales, boxed together. */
+#payoff { border: 1px solid var(--edge); border-radius: 6px; padding: 7px 10px 2px; margin: 12px 0 10px; }
+#payoff > :first-child { display: block; margin: 0; }
+#payoff > :first-child label { font-weight: 600; }
+#payoff > :first-child p { color: var(--soft); font-size: 13px; line-height: 1.35; }
+#wildText { margin: 5px 0 4px; }
+/* The answers, each under its place on the slider. The outer two line up with its ends. */
+#stops { position: relative; height: 20px; font-size: 13px; color: var(--soft); }
+#stops button { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+#stops button:first-child { left: 0 !important; transform: none; }
+#stops button:last-child { left: auto !important; right: 0; transform: none; }
+#stops button:nth-child(4) { margin-left: 5px; } /* keeps clear of its neighbor */
+#stops button:hover { text-decoration: underline; text-underline-offset: 2px; }
+#stops [aria-pressed=true] { color: var(--ink); font-weight: 600; }
 
 main { grid-area: main; }
 #schools { display: flex; flex-direction: column; height: 100%; }
@@ -105,9 +116,9 @@ dt { color: var(--soft); max-width: 130px; }
 .rate { display: grid; grid-template-columns: minmax(124px, 1fr) minmax(60px, 130px) 26px 16px; gap: 10px; white-space: nowrap; align-items: center; height: 23px; }
 .rate input { width: 100%; margin: 0; }
 .rate output { text-align: right; }
-#stress { display: grid; grid-template-columns: minmax(0, 1fr) repeat(5, 40px); margin: 8px 0; padding: 5px 0; border: solid var(--line); border-width: 1px 0; }
-#stress > :not(:nth-child(6n + 1)) { text-align: right; }
-#stress > :nth-child(-n + 6) { color: var(--soft); }
+#stress { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; margin: 8px 0; padding: 5px 0; border: solid var(--line); border-width: 1px 0; }
+#stress > p { grid-column: 1 / -1; text-align: left; }
+#stress > :nth-child(-n + 6) { color: var(--soft); font-size: 13px; }
 .actions { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 
 #note:not(:empty) { position: fixed; left: 24px; bottom: 16px; max-width: 320px; padding: 8px 14px; background: var(--ink); color: var(--page); border-radius: 6px; }
@@ -119,7 +130,8 @@ dt { color: var(--soft); max-width: 130px; }
 }
 /* Two columns: your schools sit above the list, and an opened school takes the list's place. */
 @media (max-width: 1199px) {
-  body { grid-template: "head head" auto "controls side" auto "controls main" minmax(0, 1fr) / 230px minmax(0, 1fr); gap: 14px 30px; }
+  body { grid-template: "head head" auto "controls side" auto "controls main" minmax(0, 1fr) / 254px minmax(0, 1fr); gap: 14px 24px; }
+  .halves { column-gap: 20px; }
   #mineList { columns: 2; column-gap: 24px; }
   #mine .columns { display: none; } /* two lists side by side, one heading over both would mislead */
   .open main { display: none; }

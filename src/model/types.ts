@@ -1,4 +1,4 @@
-/** The seven factors, in display order. The last three answer to the AI Wildcard. */
+/** The seven factors, in display order. The last three are scaled by the wildcard. */
 export const FACTOR_KEYS = [
   'smallClasses', 'affordability', 'location', 'social', 'academics', 'research', 'prestige',
 ] as const;

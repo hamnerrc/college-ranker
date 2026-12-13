@@ -5,7 +5,7 @@
  */
 import { blankRatings, findZip, INDEX, loadMajor, SCHOOLS, STATES, traitsOf } from './data/schools.ts';
 import { $, input, make, put } from './dom.ts';
-import { DEFAULT_HIDDEN, FACTORS, STRESS_POINTS } from './model/config.ts';
+import { DEFAULT_HIDDEN, FACTORS, STRESS_POINTS, STRESS_WORDS } from './model/config.ts';
 import { affordabilityRating, estimateCost, fourYears, type CostEstimate, type CostMode } from './model/cost.ts';
 import { locationRating, milesBetween } from './model/location.ts';
 import { academicsRating, researchRating, strength, type Major } from './model/program.ts';
@@ -334,7 +334,7 @@ function buildDetail(i: number) {
     list,
     make('p', { className: 'soft', textContent: 'Estimated ratings. Drag any you disagree with.' }),
     ...rates.map((r) => r.el),
-    make('div', { id: 'stress' }, make('span', { textContent: 'If value after AI is' }), ...STRESS_POINTS.map((w) => make('span', { textContent: String(w) })), make('span', { textContent: 'it would rank' }), ...ranks),
+    make('div', { id: 'stress' }, make('p', { textContent: 'Its rank if a top college pays off:' }), ...STRESS_WORDS.map((textContent) => make('span', { textContent })), ...ranks),
     make('p', { className: 'actions' },
       make('label', {}, appliedBox, ' I applied here'),
       make('a', { href: `https://collegescorecard.ed.gov/school/?${s.id}`, target: '_blank', rel: 'noreferrer', textContent: 'Official US data' }),
@@ -344,7 +344,10 @@ function buildDetail(i: number) {
 
 // --- controls ----------------------------------------------------------------------
 const outputs = {} as Record<FactorKey | 'wildcard', HTMLOutputElement>;
-const wildText = make('p');
+const wildText = make('p', { id: 'wildText' });
+let stops: HTMLButtonElement[] = [];
+/** For the three sliders the wildcard scales: what each one counts as, and a veil that fades the part of its bar that doesn't count. */
+const scaled = FACTOR_KEYS.filter((k) => FACTORS[k].wildcard).map((k) => ({ k, counts: make('small'), veil: make('i') }));
 
 function slider(id: FactorKey | 'wildcard', label: string, help: string, change: (v: number) => void) {
   const range = make('input', { id, type: 'range', min: '0', max: '10', step: '0.5', oninput: () => change(Number(range.value)) });
@@ -355,17 +358,22 @@ function slider(id: FactorKey | 'wildcard', label: string, help: string, change:
 function buildControls() {
   const factor = (k: FactorKey) => {
     const e = slider(k, FACTORS[k].label, FACTORS[k].help, (value) => act({ type: 'weight', factor: k, value }));
-    if (FACTORS[k].wildcard) e.classList.add('scaled');
+    const part = scaled.find((x) => x.k === k);
+    if (part) e.append(part.counts, part.veil);
     return e;
   };
-  const wild = slider('wildcard', 'Value after AI', 'How much academics, research and prestige will still be worth', (value) => act({ type: 'wildcard', value }));
-  wild.id = 'wildRow';
-  const stops = STRESS_POINTS.map((v) => make('button', {
-    type: 'button', className: 'link', textContent: String(v), ariaLabel: `Set value after AI to ${v}`, onclick: () => { input('wildcard').value = String(v); act({ type: 'wildcard', value: v }); },
+  const wild = slider('wildcard', 'Will a top college still pay off?', '', (value) => act({ type: 'wildcard', value }));
+  stops = STRESS_POINTS.map((v, n) => make('button', {
+    type: 'button', textContent: STRESS_WORDS[n], onclick: () => { input('wildcard').value = String(v); act({ type: 'wildcard', value: v }); },
   }));
   stops.forEach((b, n) => { b.style.left = `calc(8px + (100% - 16px) * ${STRESS_POINTS[n] / 10})`; });
-  wild.append(make('div', { id: 'stops' }, ...stops), wildText);
-  $('sliders').append(...FACTOR_KEYS.filter((k) => !FACTORS[k].wildcard).map(factor), wild, ...FACTOR_KEYS.filter((k) => FACTORS[k].wildcard).map(factor));
+  outputs.wildcard.remove(); // the words under the slider say it better than a number
+  wild.querySelector('label')!.after(make('p', { textContent: 'AI may take over many of the jobs a top degree leads to. Your guess?' }));
+  wild.append(make('div', { id: 'stops' }, ...stops));
+  const group = make('div', { id: 'payoff' }, wild, wildText, ...scaled.map(({ k }) => factor(k)));
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', 'Will a top college still pay off?');
+  $('sliders').append(...FACTOR_KEYS.filter((k) => !FACTORS[k].wildcard).map(factor), group);
 
   $('homeState').append(...STATES.map((s) => make('option', { textContent: s })));
   const pick = <T extends string>(id: string, set: (v: T) => Action) => { $(id).onchange = () => { act(set($<HTMLSelectElement>(id).value as T)); showFields(); }; };
@@ -444,10 +452,10 @@ function showFields() {
   input('sai').parentElement!.hidden = mode !== 'sai';
 }
 
-/** Says what the slider is for, then what it's doing right now. */
+/** Leads into the three sliders the answer scales. */
 function wildMeaning(w: number): string {
-  const now = w === 0 ? 'They barely count now.' : w === 10 ? 'They count in full now.' : `They count ${Math.round(wildcardMultiplier(w) * 100)}% as much now.`;
-  return `Think AI will make the three below matter less? Slide down. ${now}`;
+  const p = Math.round(wildcardMultiplier(w) * 100);
+  return `So these three ${w === 0 ? 'barely count' : w === 10 ? 'count in full' : p === 50 ? 'count half as much' : `count ${p}% as much`}:`;
 }
 
 /** Has any quiz question been answered? */
@@ -459,8 +467,15 @@ function quizTaken(): boolean {
 
 function showLabels() {
   for (const k of FACTOR_KEYS) put(outputs[k], short(state.prefs.weights[k]));
-  put(outputs.wildcard, short(state.prefs.wildcard));
-  put(wildText, wildMeaning(state.prefs.wildcard));
+  const { weights, wildcard } = state.prefs, by = wildcardMultiplier(wildcard);
+  put(wildText, wildMeaning(wildcard));
+  input('wildcard').setAttribute('aria-valuetext', wildMeaning(wildcard).slice(3, -1));
+  stops.forEach((b, n) => b.setAttribute('aria-pressed', String(STRESS_POINTS[n] === wildcard)));
+  for (const { k, counts, veil } of scaled) {
+    put(counts, by < 1 && weights[k] > 0 ? `counts as ${short(Math.round(weights[k] * by * 10) / 10)}` : '');
+    veil.style.setProperty('--from', String(weights[k] * by / 10));
+    veil.style.setProperty('--to', String(weights[k] / 10));
+  }
   // The quiz can set the home state from a ZIP code.
   const home = $<HTMLSelectElement>('homeState'), now = state.prefs.cost.homeState ?? '';
   if (home.value !== now) home.value = now;

@@ -31,7 +31,7 @@ src/model/program.ts      folds the chosen majors into academics and research
 src/model/social.ts       "fun", from the quiz
 src/model/location.ts     location, from the quiz
 src/model/cost.ts         net price, merit aid, regional tuition deals, affordability
-src/model/ranking.ts      weights, "Value after AI", sorting
+src/model/ranking.ts      weights, the "still pay off?" scaling, sorting
 src/model/code.ts         packs small numbers into text
 src/state.ts              what is remembered, profiles, reading saved data safely
 data/wue.txt              schools in the Western Undergraduate Exchange, kept by hand
@@ -54,7 +54,7 @@ The page is meant to run on a machine with little memory or CPU to spare. To kee
 
 **Score** = sum(weight × rating) / sum(weight).
 
-**Value after AI** (called the wildcard in the code) multiplies the weights of academics, research and prestige by `wildcard / 10`, with a floor of 5%. It never changes a rating or any other weight.
+**"Will a top college still pay off?"** (called the wildcard in the code) multiplies the weights of academics, research and prestige by `wildcard / 10`, with a floor of 5%. It never changes a rating or any other weight.
 
 **Academics** is the school overall (SAT, graduation rate, breadth, research). With majors chosen, 60% of it becomes strength in those majors, the first counting 60% and the second 40%. Strength compares a school with others that offer the same major: graduates a year, share of degrees, research papers, and papers per student. A school without the major gets half credit for a closely related one, if it has it.
 

@@ -4,7 +4,7 @@ import type { FactorMap } from './types.ts';
 export interface FactorInfo {
   label: string;
   help: string;
-  /** True if "Value after AI" scales this factor's weight. */
+  /** True if the "Will a top college still pay off?" slider scales this factor's weight. */
   wildcard: boolean;
 }
 
@@ -22,11 +22,12 @@ export const FACTORS: FactorMap<FactorInfo> = {
 export const DEFAULT_WEIGHTS: FactorMap<number> = {
   academics: 5, research: 5, smallClasses: 5, affordability: 5, location: 5, social: 5, prestige: 5,
 };
-/** Where "Value after AI" starts. The code calls that slider the wildcard. */
+/** Where "Will a top college still pay off?" starts. The code calls that slider the wildcard. */
 export const DEFAULT_WILDCARD = 5;
 
-/** "Value after AI" settings worth comparing. */
+/** Answers to that question worth comparing, and what the page calls each one. */
 export const STRESS_POINTS = [0, 3, 5, 7, 10] as const;
+export const STRESS_WORDS = ['Barely', 'A bit', 'Partly', 'Mostly', 'Fully'];
 
 /**
  * The five US service academies start out hidden. They cost little or nothing, but
