@@ -1,0 +1,10 @@
+node_modules
+dist
+# Written by `npm run pack`, part of every build.
+src/data/packed.json
+# Re-downloadable source data (about 180 MB).
+data/raw
+# Earlier personal versions, kept only on this computer.
+archive
+__pycache__
+.DS_Store

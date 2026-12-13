@@ -1,0 +1,22 @@
+{
+  "name": "college-ranker",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "pack": "node scripts/pack.ts",
+    "dev": "npm run pack && vite",
+    "build": "npm run pack && tsc --noEmit && vite build",
+    "test": "npm run pack && vitest run --dir tests",
+    "data": "python3 scripts/build_data.py"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

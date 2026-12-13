@@ -1,0 +1,150 @@
+/* Plain on purpose: system font and native controls, no shadows, no motion.
+   The one color is yellow, and it means "applied".
+   The page fits the window and only the list of schools scrolls. Other parts get a
+   scrollbar only if a small window leaves no choice. */
+:root { color-scheme: light dark; --page: #fff; --soft: #666; --line: #e2e2e2; --edge: #bbb; --mark: #fff3b0; --ink: #222; }
+@media (prefers-color-scheme: dark) { :root { --page: #161616; --soft: #a0a0a0; --line: #2e2e2e; --edge: #555; --mark: #453c08; --ink: #ddd; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0 auto; max-width: 1440px; height: 100vh; min-height: 560px; padding: 12px 24px; background: var(--page);
+  display: grid; grid-template: "head head head" auto "controls main side" minmax(0, 1fr) / 240px minmax(0, 1.55fr) minmax(330px, 1fr); gap: 14px 36px;
+  font: 14px/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; accent-color: var(--ink);
+}
+h1 { font-size: 16px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 6px; }
+p, ol, ul, dl, dd { margin: 0; padding: 0; list-style: none; }
+.soft { color: var(--soft); font-size: 13px; }
+
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+a { color: inherit; }
+.link { text-decoration: underline; text-underline-offset: 2px; }
+.button { border: 1px solid var(--edge); border-radius: 6px; padding: 5px 12px; }
+.button:hover { border-color: var(--ink); }
+select, input:not([type=range], [type=radio], [type=checkbox]) { height: 32px; padding: 0 8px; border: 1px solid var(--edge); border-radius: 6px; background: var(--page); }
+
+header { grid-area: head; display: flex; align-items: baseline; gap: 32px; border-bottom: 1px solid var(--line); }
+header p { margin-left: auto; }
+nav { display: flex; gap: 22px; }
+nav button { padding: 4px 0 9px; color: var(--soft); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+nav button:hover { color: inherit; }
+nav [aria-current] { color: inherit; font-weight: 600; border-color: currentColor; }
+nav [data-to=sliders] { display: none; }
+
+aside, main, #side { min-width: 0; min-height: 0; overflow-y: auto; }
+aside { grid-area: controls; padding-right: 2px; }
+aside h2 { margin: 0; }
+aside .soft { margin-bottom: 10px; }
+.slider { display: grid; grid-template-columns: 1fr auto; margin-bottom: 7px; }
+.slider input { grid-column: 1 / -1; width: 100%; height: 16px; margin: 2px 0 0; }
+.slider output { font-weight: 600; }
+#wildRow { border: solid var(--line); border-width: 1px 0; padding: 10px 0 8px; margin: 12px 0 10px; }
+#wildRow label { font-weight: 600; }
+#wildRow p { grid-column: 1 / -1; color: var(--soft); font-size: 13px; line-height: 1.35; }
+/* 0, 3, 5, 7 and 10, each under its place on the slider. */
+#stops { grid-column: 1 / -1; position: relative; height: 22px; font-size: 13px; }
+#stops button { position: absolute; transform: translateX(-50%); padding: 0 4px; }
+
+main { grid-area: main; }
+#schools { display: flex; flex-direction: column; height: 100%; }
+#search { width: 100%; flex: none; }
+/* Tall enough for every school, but only the rows in view exist. */
+#scroller { flex: 1; min-height: 200px; overflow-y: scroll; overflow-anchor: none; contain: strict; border-block: 1px solid var(--line); }
+#foot { flex: none; padding: 7px 8px 0; display: flex; justify-content: space-between; gap: 16px; }
+.columns, .row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 84px 78px; align-items: center; padding: 0 8px; }
+.columns { flex: none; height: 30px; color: var(--soft); font-size: 13px; }
+#hint { flex: none; padding: 7px 8px 0; }
+.columns > :nth-child(n + 3), .row > :nth-child(n + 3) { text-align: right; }
+/* Fixed-size, self-contained rows: changing one never makes the browser re-measure the rest. */
+.row { width: 100%; height: 32px; border-bottom: 1px solid var(--line); contain: strict; }
+.row > :first-child, .row > :nth-child(3) { color: var(--soft); }
+.row > :nth-child(2) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.row > :last-child { font-weight: 600; }
+.row b { font-weight: 600; }
+.row small { color: var(--soft); font-size: 13px; }
+.row:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.row[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 4px; }
+.applied { background: var(--mark); }
+.applied small, .applied > :first-child, .applied > :nth-child(3) { color: inherit; }
+
+.form { max-width: 440px; margin-top: 10px; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px; align-items: center; margin: 8px 0; }
+.field select, .field input { width: 100%; min-width: 0; }
+.field small { display: block; color: var(--soft); font-size: 12px; }
+#saved { margin: 16px 0; max-width: 440px; }
+#saved li { display: flex; gap: 16px; height: 34px; align-items: center; border-top: 1px solid var(--line); }
+#saved li > :first-child { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#about { max-width: 640px; }
+#about p { margin-bottom: 11px; }
+
+.halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); gap: 4px 30px; margin-top: 12px; }
+.halves h2:not(:first-child) { margin-top: 18px; }
+.halves .field { grid-template-columns: 82px minmax(0, 1fr); margin: 6px 0; }
+.halves select { padding: 0 2px 0 6px; }
+.ask { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 42px); align-items: center; }
+.ask label { display: grid; place-items: center; height: 28px; cursor: pointer; }
+.ask input { margin: 0; }
+.head { color: var(--soft); font-size: 13px; text-align: center; margin-top: 4px; }
+.head > :first-child { text-align: left; }
+fieldset { border: 0; padding: 0; margin: 10px 0 0; columns: 2; }
+legend { padding: 0 0 2px; }
+fieldset label { display: block; padding: 2px 0; }
+#quiz > p:last-child { margin-top: 16px; display: flex; gap: 16px; align-items: center; }
+
+#side { grid-area: side; }
+#mine h2 { line-height: 32px; margin: 0; }
+#mine :is(.row, .columns) { grid-template-columns: 44px minmax(0, 1fr) 78px; }
+#mine :is(.row, .columns) > :nth-child(3), #mine small { display: none; }
+#mineNote { margin-top: 8px; }
+#school > :first-child { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+#school h2 { margin: 0; }
+dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 16px; margin: 8px 0 10px; }
+dt { color: var(--soft); max-width: 130px; }
+#school input[type=number] { width: 120px; height: 26px; }
+.rate { display: grid; grid-template-columns: minmax(124px, 1fr) minmax(60px, 130px) 26px 16px; gap: 10px; white-space: nowrap; align-items: center; height: 23px; }
+.rate input { width: 100%; margin: 0; }
+.rate output { text-align: right; }
+#stress { display: grid; grid-template-columns: minmax(0, 1fr) repeat(5, 40px); margin: 8px 0; padding: 5px 0; border: solid var(--line); border-width: 1px 0; }
+#stress > :not(:nth-child(6n + 1)) { text-align: right; }
+#stress > :nth-child(-n + 6) { color: var(--soft); }
+.actions { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+#note:not(:empty) { position: fixed; left: 24px; bottom: 16px; max-width: 320px; padding: 8px 14px; background: var(--ink); color: var(--page); border-radius: 6px; }
+
+/* Room to show prices beside your schools too. */
+@media (min-width: 1360px) {
+  #mine :is(.row, .columns) { grid-template-columns: 44px minmax(0, 1fr) 78px 78px; }
+  #mine :is(.row, .columns) > :nth-child(3) { display: block; }
+}
+/* Two columns: your schools sit above the list, and an opened school takes the list's place. */
+@media (max-width: 1199px) {
+  body { grid-template: "head head" auto "controls side" auto "controls main" minmax(0, 1fr) / 230px minmax(0, 1fr); gap: 14px 30px; }
+  #mineList { columns: 2; column-gap: 24px; }
+  #mine .columns { display: none; } /* two lists side by side, one heading over both would mislead */
+  .open main { display: none; }
+  body:is([data-view=quiz], [data-view=profiles], [data-view=about]):not(.open) #side { display: none; }
+  .open #side { grid-row: 2 / 4; }
+}
+/* Phone: one thing at a time, with the sliders and your schools as a tab of their own. */
+@media (max-width: 720px) {
+  body { display: flex; flex-direction: column; gap: 12px; height: auto; min-height: 0; padding: 10px 14px 60px; }
+  body[data-view=schools]:not(.open) { height: 100vh; height: 100dvh; padding-bottom: 8px; }
+  body[data-view=schools] main { flex: 1; }
+  header { flex-direction: column; align-items: stretch; gap: 0; }
+  nav { justify-content: space-between; gap: 6px; margin-top: 4px; }
+  nav [data-to=sliders] { display: block; }
+  aside, main, #side { overflow: visible; }
+  .open aside, body:not([data-view=sliders]) aside, body:not([data-view=sliders]):not(.open) #side, body[data-view=sliders] main { display: none; }
+  #mineList { columns: 1; }
+  input, select { font-size: 16px; }
+  select, input:not([type=range], [type=radio], [type=checkbox]) { height: 38px; }
+  .slider input { height: 28px; }
+  .row { height: 44px; grid-template-columns: 38px minmax(0, 1fr) 64px 44px; padding: 0 4px; }
+  .columns { grid-template-columns: 38px minmax(0, 1fr) 80px 44px; padding: 0 4px; }
+  #columns > :last-child { overflow: hidden; height: 1.4em; } /* just "Score" */
+  header p { order: -1; margin: 0; }
+  header h1 { order: -2; }
+  .ask label { height: 40px; }
+  .rate { height: 36px; }
+}

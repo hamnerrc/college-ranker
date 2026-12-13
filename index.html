@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>College preference calculator</title>
+    <meta name="description" content="Ranks US colleges by what matters to you: cost, majors, location, social life and more." />
+    <link rel="icon" href="data:," />
+  </head>
+  <body data-view="schools">
+    <header>
+      <h1>College preference calculator</h1>
+      <nav id="nav" aria-label="Sections">
+        <button data-to="sliders">Sliders</button>
+        <button data-to="schools">Schools</button>
+        <button data-to="quiz">Quiz</button>
+        <button data-to="costs">Costs</button>
+        <button data-to="profiles">Saved</button>
+        <button data-to="about">How it works</button>
+      </nav>
+      <p class="soft">Ranks US colleges by what matters to you. Not your odds of getting in.</p>
+    </header>
+
+    <aside>
+      <h2>What matters to you?</h2>
+      <p class="soft">0 is not at all, 10 is the most.</p>
+      <div id="sliders"></div>
+      <button id="reset" class="button">Reset</button>
+    </aside>
+
+    <main>
+      <section id="schools">
+        <input id="search" type="search" placeholder="Find a school, city or state" aria-label="Find a school, city or state" autocomplete="off" />
+        <p id="hint" class="soft"><span id="status" role="status"></span> <button id="hintGo" class="link"></button></p>
+        <div id="columns" class="columns"><span>Rank</span><span>School</span><span>Cost a year</span><span>Score of 10</span></div>
+        <div id="scroller"><ol id="list"></ol></div>
+        <p id="foot" class="soft"><span id="count"></span> <span id="hidden"></span></p>
+      </section>
+
+      <section id="quiz" hidden></section>
+
+      <section id="costs" hidden>
+        <p class="soft">This estimates what each school would cost you. What you enter stays in your browser.</p>
+        <div class="form">
+          <label class="field"><span>Home state <small>Matters at public colleges</small></span> <select id="homeState"><option value="">Choose</option><option value="none">None of these</option></select></label>
+          <label class="field"><span>Financial aid <small>How to guess yours</small></span>
+            <select id="mode">
+              <option value="average">Assume an average student</option>
+              <option value="income">Use my family’s income</option>
+              <option value="sai">Use my Student Aid Index (EFC)</option>
+              <option value="sticker">Assume no aid</option>
+            </select></label>
+          <label class="field"><span>Family income a year, $</span> <input id="income" type="number" min="0" max="5000000" step="5000" /></label>
+          <label class="field"><span>Student Aid Index <small>From your FAFSA</small></span> <input id="sai" type="number" min="-1500" max="999999" step="500" /></label>
+          <label class="field"><span>SAT or ACT score <small>Some colleges pay for high scores</small></span> <input id="score" type="number" min="1" max="1600" placeholder="Optional" /></label>
+          <label class="field"><span>Outside scholarships a year, $ <small>Ones you can use anywhere</small></span> <input id="scholarships" type="number" min="0" max="200000" step="500" /></label>
+          <label class="field"><span>Budget a year, $ <small>Affordability is judged against it</small></span> <input id="budget" type="number" min="1000" max="500000" step="1000" placeholder="Optional" /></label>
+        </div>
+      </section>
+
+      <section id="profiles" hidden>
+        <p class="soft">Save this setup under a name, then try another and switch between them. It keeps your sliders, quiz answers, costs and any ratings you changed. Your latest changes are kept automatically. Everything stays in this browser and nothing is sent anywhere.</p>
+        <form id="save" class="form"><label class="field">Name <input id="profileName" maxlength="40" autocomplete="off" /></label> <button class="button">Save</button></form>
+        <ul id="saved"></ul>
+        <p><button id="export" class="link">Download backup</button> &nbsp; <button id="import" class="link">Load backup</button></p>
+        <input id="file" type="file" accept=".json,application/json" hidden />
+      </section>
+
+      <section id="about" hidden>
+        <p>Every school is rated from 0 to 10 on seven things, using public data. Your sliders decide how much each one counts, and the score is the average. Use it to compare schools, not to predict how things would turn out.</p>
+        <p><b>Value after AI</b> sets how much academics, research and prestige count. At 10 they count in full. At 0 they barely count. Nobody knows which is right, so try 0, 3, 5, 7 and 10: a school that ranks high at all of them is a safe pick either way.</p>
+        <p><b>Ratings are estimates.</b> Treat schools a few tenths apart as tied. Open a school to change any rating. Social life and class size are the roughest guesses.</p>
+        <p><b>Majors</b> are compared with the same major elsewhere on graduates, research and pay, which isn’t the same as good teaching.</p>
+        <p><b>Costs</b> are averages for students like you. Scholarships are a guess, since colleges don’t report them. Debt covers federal loans only.</p>
+        <p><b>Crime</b> counts reported robberies, assaults and burglaries on and beside campus. It leaves out sexual assault, because those counts mostly show how safe students feel reporting it.</p>
+        <p><b>Military academies</b> start hidden. They’re free or cheap, but you owe years of service.</p>
+        <p class="soft">Sources: College Scorecard (November 2026), IPEDS, OpenAlex, NOAA, Census Bureau, EPA, Campus Safety and Security, WICHE.</p>
+      </section>
+    </main>
+
+    <section id="side">
+      <div id="mine">
+        <h2>Schools you applied to</h2>
+        <div class="columns"><span>Rank</span><span>School</span><span>Cost a year</span><span>Score of 10</span></div>
+        <ol id="mineList"></ol>
+        <p id="mineNote" class="soft"></p>
+      </div>
+      <div id="school" hidden></div>
+    </section>
+
+    <p id="note" role="status"></p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
